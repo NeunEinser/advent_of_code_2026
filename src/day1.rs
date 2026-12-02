@@ -2,7 +2,7 @@ use std::{collections::HashMap, fs};
 use crate::Error::{self, InvalidInput};
 
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
-	let syntax = &format!("{} {} <file path> [most_common|least_common]", args[0], args[1])[..];
+	let syntax = format!("{} {} <file path> [most_common|least_common]", args[0], args[1]).into_boxed_str();
 
 	if args.len() < 3 || args.len() > 5 || (args.len() > 3 && args[3] != "least_common" && args[3] != "most_common") {
 		return Err(Error::InvalidSyntax(syntax.into()))
