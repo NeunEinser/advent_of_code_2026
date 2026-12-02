@@ -21,7 +21,9 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 
 	let waypoint_pattern = [Color::Orange, Color::Yellow, Color::Green, Color::Blue, Color::Violet, Color::Red];
 	let mut waypoint_iter = waypoint_pattern.into_iter().cycle();
-	let result: u32 = input.into_iter().map(|c| {
+	let result: u32 = input
+		.into_iter()
+		.map(|c| {
 			let mut i = 1;
 			loop {
 				let current = waypoint_iter.next().unwrap();
@@ -30,7 +32,8 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 				}
 				i += 1;
 			}
-		}).sum();
+		})
+		.sum();
 
 	Ok(format!("The robot travelled a distance of {}.", result).into_boxed_str())
 }
