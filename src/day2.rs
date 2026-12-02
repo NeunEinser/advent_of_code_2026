@@ -10,14 +10,14 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 
 	let sorted = args.len() > 3 && args[3] == "sorted";
 
-	let input: Result<Vec<_>, _> = fs::read_to_string(&args[2])
-		?.bytes()
+	let input = &mut fs::read_to_string(&args[2])?
+		.bytes()
 		.map(|b| Color::from_u8(b).ok_or(Error::InvalidInput(format!("Encountered invalid color '{}' in input pattern", char::from(b)).into_boxed_str())))
-		.collect();
-	let mut input = input?;
+		.collect::<Result<Vec<_>, _>>()?[..];
 	if sorted {
 		input.sort_unstable();
 	}
+	let input: &_ = input; // no longer need it mutable. This isn't necessary, I just like to remove the underlines in the highlighter, I guess...
 
 	let waypoint_pattern = [Color::Orange, Color::Yellow, Color::Green, Color::Blue, Color::Violet, Color::Red];
 	let mut waypoint_iter = waypoint_pattern.iter().cycle();
@@ -27,7 +27,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 			let mut i = 1;
 			loop {
 				let current = waypoint_iter.next().unwrap();
-				if *current == c {
+				if *current == *c {
 					return i
 				}
 				i += 1;
