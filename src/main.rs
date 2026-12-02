@@ -1,6 +1,7 @@
 use std::{env, process};
 
 mod day1;
+mod day2;
 
 fn main() {
 	let args: Vec<String> = env::args().collect();
@@ -12,6 +13,7 @@ fn main() {
 
 	let result = match &args[1][..] {
 		"day1" => day1::main(args),
+		"day2" => day2::main(args),
 		cmd => {
 			Err(Error::UnknownDay(cmd.into()))
 		}
@@ -26,6 +28,7 @@ fn main() {
 }
 
 #[repr(u8)]
+#[derive(Debug)]
 pub enum Error {
 	UnknownDay(Box<str>) = 1,
 	InvalidSyntax(Box<str>),
@@ -36,7 +39,13 @@ pub enum Error {
 
 impl Error {
 	fn discriminant(&self) -> u8 {
-		unsafe { *(self as *const Self as *const u8) }
+		match self {
+			Self::UnknownDay(_) => 1,
+			Self::InvalidSyntax(_) => 2,
+			Self::CannotReadFile(_) => 3,
+			Self::InvalidInputLine(_, _) => 4,
+			Self::InvalidInput(_) => 5,
+		}
 	}
 
 	fn msg(&self) -> Box<str> {
