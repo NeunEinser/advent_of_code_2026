@@ -1,38 +1,38 @@
-use std::fs;
+use std::{cmp::Ordering, fs};
 use crate::Error;
 
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
-	let syntax = &format!("{} {} <file path> [<waypoint_pattern>]", args[0], args[1])[..];
+	let syntax = &format!("{} {} <file path> [sorted|unsorted]", args[0], args[1])[..];
 
-	if args.len() < 3 || args.len() > 5 {
+	if args.len() < 3 || args.len() > 6  || (args.len() > 3 && args[3] != "sorted" && args[3] != "unsorted") {
 		return Err(Error::InvalidSyntax(syntax.into()))
 	}
-	let waypoint_pattern = if args.len() > 3 { &args[3][..] } else { "roygbv" };
-	let waypoint_pattern: Result<Vec<Color>, Error> = waypoint_pattern
-		.bytes()
-		.map(|b| Color::from_u8(b).ok_or(Error::InvalidSyntax(format!("Encountered invalid color '{}' in waypoint pattern", char::from(b)).into_boxed_str())))
-		.collect();
-	let mut waypoint_pattern = waypoint_pattern?.into_iter().cycle();
-	// This will be red. Robot starts at red, so the first next in the loop should therefore be orange.
-	waypoint_pattern.next();
 
-	let result: Result<u32, Error> = fs::read_to_string(&args[2])
+	let sorted = args.len() > 3 && args[3] == "sorted";
+
+	let input: Result<Vec<_>, _> = fs::read_to_string(&args[2])
 		?.bytes()
 		.map(|b| Color::from_u8(b).ok_or(Error::InvalidInput(format!("Encountered invalid color '{}' in input pattern", char::from(b)).into_boxed_str())))
-		.map(|c| {
-			let c = c?;
+		.collect();
+	let mut input = input?;
+	if sorted {
+		input.sort_unstable();
+	}
+
+	let waypoint_pattern = [Color::Orange, Color::Yellow, Color::Green, Color::Blue, Color::Violet, Color::Red];
+	let mut waypoint_iter = waypoint_pattern.into_iter().cycle();
+	let result: u32 = input.into_iter().map(|c| {
 			let mut i = 1;
 			loop {
-				let current = waypoint_pattern.next().unwrap();
+				let current = waypoint_iter.next().unwrap();
 				if current == c {
-					return Ok(i)
+					return i
 				}
 				i += 1;
 			}
 		}).sum();
 
-
-	Ok(format!("The robot travelled a distance of {}.", result?).into_boxed_str())
+	Ok(format!("The robot travelled a distance of {}.", result).into_boxed_str())
 }
 
 #[repr(u8)]
@@ -56,6 +56,35 @@ impl Color {
 			b'b' => Some(Self::Blue),
 			b'v' => Some(Self::Violet),
 			_ => None,
+		}
+	}
+
+	fn to_order_index(&self) -> u8 {
+		match self {
+			Self:: Red => 0,
+			Self:: Violet => 1,
+			Self:: Blue => 2,
+			Self:: Green => 3,
+			Self:: Yellow => 4,
+			Self:: Orange => 5,
+		}
+	}
+}
+
+impl PartialOrd for Color {
+	fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+		Some(self.cmp(other))
+	}
+}
+
+impl Ord for Color {
+	fn cmp(&self, other: &Self) -> Ordering {
+		if self == other {
+			Ordering::Equal
+		} else if self.to_order_index() < other.to_order_index() {
+			Ordering::Less
+		} else {
+			Ordering::Greater
 		}
 	}
 }
