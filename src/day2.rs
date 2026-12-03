@@ -4,7 +4,7 @@ use crate::Error;
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 	let syntax = format!("{} {} <file path> [sorted|unsorted]", args[0], args[1]).into_boxed_str();
 
-	if args.len() < 3 || args.len() > 6  || (args.len() > 3 && args[3] != "sorted" && args[3] != "unsorted") {
+	if args.len() < 3 || args.len() > 5 || (args.len() > 3 && args[3] != "sorted" && args[3] != "unsorted") {
 		return Err(Error::InvalidSyntax(syntax))
 	}
 
