@@ -47,21 +47,37 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 
 	let height = len / width;
 
-	let result: usize = (0..len)
+	let result: usize = (0..len - width)
 		.filter(|i| get_bitmap_val(bitmap, *i))
 		.flat_map(|i| {
 			let x = i % width;
 			let y = i / width;
+			let max_y_bounds = if count_rotated {
+				height
+			} else {
+				height - y
+			};
 			// iterate for all square lengths to check
-			(1..width - x).map(move |l| (l, x, y))
+			(1..(width - x).min(max_y_bounds)).map(move |l| (l, x, y))
 		})
 		// iterate for all possible rotations
-		.flat_map(|(l, x, y)| (0..if count_rotated { l } else { 1 }).map(move |r| (l, r, x, y)))
+		.flat_map(|(l, x, y)| {
+			let min_rotation = if l < height - y {
+				0
+			} else {
+				l + y - height + 1
+			};
+			let max_rotation_excl = if count_rotated {
+				l.min(y + 1)
+			} else {
+				1
+			};
+
+			(min_rotation..max_rotation_excl).map(move |r| (l, r, x, y))
+		})
 		// check if square originating at x y with length l and rotation r has all other corners set
 		.filter(|&(l, r, x, y)|
-			y >= r // bounds check for top
-			&& y + l - r < height // bounds check for bottom
-			&& get_bitmap_val(bitmap, (y - r) * width + x + l - r)
+			get_bitmap_val(bitmap, (y - r) * width + x + l - r)
 			&& get_bitmap_val(bitmap, (y + l - r) * width + x + r)
 			&& get_bitmap_val(bitmap, (y + l - 2 * r) * width + x + l)
 		)
