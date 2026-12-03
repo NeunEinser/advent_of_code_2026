@@ -11,7 +11,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 	let content = fs::read_to_string(&args[2])?;
 
 	let mut result = HashMap::new();
-	for (i, line) in content.lines().enumerate() {
+	for (i, line) in content.trim().lines().enumerate() {
 		*result
 			.entry(line
 				.parse::<u32>()

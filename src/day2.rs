@@ -11,6 +11,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 	let sorted = args.len() > 3 && args[3] == "sorted";
 
 	let input = &mut fs::read_to_string(&args[2])?
+		.trim()
 		.bytes()
 		.map(|b| Color::from_u8(b).ok_or(Error::InvalidInput(format!("Encountered invalid color '{}' in input pattern", char::from(b)).into_boxed_str())))
 		.collect::<Result<Vec<_>, _>>()?[..];
