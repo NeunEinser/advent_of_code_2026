@@ -27,6 +27,18 @@
 				]
 			},
 			"args": ["day2", "input/day2"]
+		},
+		{
+			"name": "Debug Day 3",
+			"type": "lldb",
+			"request": "launch",
+			"cargo": {
+				"args": [
+					"run",
+					"--bin=advent_of_code_2026"
+				]
+			},
+			"args": ["day3", "input/day3"]
 		}
 	]
 }
