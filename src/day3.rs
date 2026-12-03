@@ -2,11 +2,12 @@ use std::fs;
 use crate::Error::{self, InvalidInputLine};
 
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
-	let syntax = format!("{} {} <file path>", args[0], args[1]).into_boxed_str();
+	let syntax = format!("{} {} <file path> [simple|count_rotated]", args[0], args[1]).into_boxed_str();
 
-	if args.len() < 3 || args.len() > 4 {
+	if args.len() < 3 || args.len() > 5 || (args.len() > 3 && args[3] != "simple" && args[3] != "count_rotated") {
 		return Err(Error::InvalidSyntax(syntax))
 	}
+	let count_rotated = args.len() > 3 && args[3] == "count_rotated";
 
 	let content = fs::read_to_string(&args[2])?;
 	let content = content.trim();
@@ -51,11 +52,14 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 		.map(|i| {
 			let x = i % width;
 			let y = i / width;
-			(1..usize::min(width - x, height - y))
-				.filter(|j|
-					get_bitmap_val(bitmap, y * width + x + *j)
-					&& get_bitmap_val(bitmap, (y + *j) * width + x)
-					&& get_bitmap_val(bitmap, (y + *j) * width + x + *j)
+			(1..width - x)
+				.flat_map(|j| (0..if count_rotated { j } else { 1 }).map(move |r| (j, r)))
+				.filter(|&(j, r)|
+					y >= r // bounds check for top
+					&& y + j - r < height // bounds check for bottom
+					&& get_bitmap_val(bitmap, (y - r) * width + x + j - r)
+					&& get_bitmap_val(bitmap, (y + j - r) * width + x + r)
+					&& get_bitmap_val(bitmap, (y + j - 2 * r) * width + x + j)
 				)
 				.count()
 		})
@@ -67,3 +71,28 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 fn get_bitmap_val(bitmap: &[u64], i: usize) -> bool {
 	bitmap[i / 64] & 1 << 63 - i % 64 != 0
 }
+
+// Rotation Cases:
+// #...#
+// .....
+// .....
+// .....
+// #...#
+
+// ...#.
+// #....
+// .....
+// ....#
+// .#...
+
+// ..#..
+// .....
+// #...#
+// .....
+// ..#..
+
+// .#...
+// ....#
+// .....
+// #....
+// ...#.
