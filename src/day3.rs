@@ -1,5 +1,5 @@
 use std::fs;
-use crate::Error::{self, InvalidInputLine};
+use crate::Error;
 
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 	let syntax = format!("{} {} <file path> [simple|count_rotated]", args[0], args[1]).into_boxed_str();
@@ -19,7 +19,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 	let mut cur_len = 0u8;
 	for (i, line) in content.lines().enumerate() {
 		if line.len() != width {
-			return Err(InvalidInputLine(i, format!("Expected all lines to have the same length. Previous lines were length {}, while current line is {}.", width, line.len()).into_boxed_str()))
+			return Err(Error::InvalidInputLine(i, format!("Expected all lines to have the same length. Previous lines were length {}, while current line is {}.", width, line.len()).into_boxed_str()))
 		}
 
 		for c in line.bytes() {
@@ -33,7 +33,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 			if c == b'#' {
 				cur |= 1;
 			} else if c != b'.' {
-				return Err(InvalidInputLine(i, format!("Encountered invalid character '{}'. Expected '#' or '.'.", char::from(c)).into_boxed_str()))
+				return Err(Error::InvalidInputLine(i, format!("Encountered invalid character '{}'. Expected '#' or '.'.", char::from(c)).into_boxed_str()))
 			}
 			cur_len += 1;
 		}
