@@ -33,20 +33,24 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 
 	let result: usize = input
 		.iter()
-		.map(|l: &Vec<Option<Color>>| (1usize..).filter(|&i| {
-			let solution: &mut [Option<Color>] = &mut vec![None; i][..];
+		.map(|l: &Vec<Option<Color>>| (1usize..)
+			.filter(|&i| {
+				let solution: &mut [Option<Color>] = &mut vec![None; i][..];
 
-			l
-				.iter()
-				.enumerate()
-				.all(|(i, c)| match c {
-					Some(cur) => match solution[i % solution.len()] {
-						Some(expected) => *cur == expected,
-						None => { solution[i % solution.len()] = *c; true }
-					}
-					None => true
-				})
-		}).next().unwrap())
+				l
+					.iter()
+					.enumerate()
+					.all(|(i, c)| match c {
+						Some(cur) => match solution[i % solution.len()] {
+							Some(expected) => *cur == expected,
+							None => { solution[i % solution.len()] = *c; true }
+						}
+						None => true
+					})
+			})
+			.next()
+			.unwrap()
+		)
 		.sum();
 
 	Ok(format!("There are {result} required instructions.").into_boxed_str())
