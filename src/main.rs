@@ -3,6 +3,7 @@ use std::{env, process};
 mod day1;
 mod day2;
 mod day3;
+mod day4;
 
 fn main() {
 	let args: Vec<String> = env::args().collect();
@@ -16,6 +17,7 @@ fn main() {
 		"day1" => day1::main(args),
 		"day2" => day2::main(args),
 		"day3" => day3::main(args),
+		"day4" => day4::main(args),
 		cmd => {
 			Err(Error::UnknownDay(cmd.into()))
 		}
