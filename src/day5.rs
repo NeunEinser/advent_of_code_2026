@@ -2,12 +2,12 @@ use std::{collections::HashSet, fs};
 use crate::{Error, day5::Operation::Replace};
 
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
-	let syntax = format!("{} {} <file path> [<sequence_length>]", args[0], args[1]).into_boxed_str();
+	let syntax = format!("{} {} <file path> [three_instructions|all_possible]", args[0], args[1]).into_boxed_str();
 
-	if args.len() < 3 || args.len() > 5 {
+	if args.len() < 3 || args.len() > 5  || (args.len() > 3 && args[3] != "three_instructions" && args[3] != "all_possible")  {
 		return Err(Error::InvalidSyntax(syntax))
 	}
-	let sequence_length = if args.len() == 3 { 3u32 } else { args[3].parse().map_err(|_| Error::InvalidSyntax(format!("Expected a u32 for arguemnt 2, but got '{}'", args[3]).into_boxed_str()))? };
+	let all_possible = args.len() > 3 && args[3] == "all_possible";
 
 	let input = &fs::read_to_string(&args[2])?
 		.trim()
@@ -49,10 +49,11 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 		.collect::<Result<Vec<_>, _>>()?[..];
 
 	let mut processed = HashSet::new();
-	let mut current_results = HashSet::from([0u32]);
+	let mut current_results = HashSet::from([0]);
 	let mut next_results;
 
-	for _ in 1..=sequence_length {
+	let mut i = 0;
+	while current_results.len() > 0 {
 		next_results = current_results
 			.iter()
 			.flat_map(|i| input.iter().map(|op| op.calculate(*i)))
@@ -61,6 +62,13 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 
 		processed = processed.union(&current_results).map(|&i| i).collect();
 		current_results = next_results;
+
+		if !all_possible {
+			i +=1;
+			if i >= 3 {
+				break;
+			}
+		}
 	}
 	processed = processed.union(&current_results).map(|&i| i).collect();
 
@@ -79,7 +87,7 @@ enum Operation {
 
 impl Operation {
 	pub fn calculate(&self, input: u32) -> u32 {
-		match self {
+		let preliminary_result = match self {
 			Self::Append(op) => input * 10 + *op as u32,
 			Self::Multiply(op) => input * *op as u32,
 			Self::Divide(op) => input / *op as u32,
@@ -96,6 +104,11 @@ impl Operation {
 				result
 			},
 			Self::Backspace => input / 10
+		};
+		if preliminary_result > 9999 {
+			input
+		} else {
+			preliminary_result
 		}
 	}
 }
