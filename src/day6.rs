@@ -144,7 +144,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 			}
 		} else if x_coord_diff == positions[1][0] - positions[0][0] {
 			|x, y, width, _| {
-				[width as i16 - x, y]
+				[width - x, y]
 			}
 		} else if x_coord_diff == positions[0][1] - positions[1][1] {
 			|x, y, _, height| {
@@ -152,13 +152,13 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 			}
 		} else if x_coord_diff == positions[1][1] - positions[0][1] {
 			|x, y, width, _| {
-				[y, width as i16 - x]
+				[y, width - x]
 			}
 		} else {
 			return Err(Error::InvalidInput("X coordinate difference of points in input does not match the difference of the given coordinate pairs".into()))
 		};
 
-		let transformer = |x: i16, y: i16| {
+		let transformer = |x, y| {
 			transformer(x, y, width as i16, height as i16)
 		};
 
@@ -171,7 +171,7 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 		let x_translation = coordinates[0].1[0] - transformer(positions[0][0], positions[0][1])[0];
 		let y_translation = coordinates[0].1[1] - transformer(positions[0][0], positions[0][1])[1];
 
-		let transformer = |x: i16, y: i16| {
+		let transformer = |x, y| {
 			let rotated = transformer(x, y);
 			[rotated[0] + x_translation, rotated[1] + y_translation]
 		};
