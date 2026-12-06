@@ -2,11 +2,45 @@ use std::fs;
 use crate::Error;
 
 pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
-	let syntax = format!("{} {} <file path>", args[0], args[1]).into_boxed_str();
+	let syntax = get_syntax_because_rusts_compiler_is_a_pussy(&args);
 
-	if args.len() < 3 || args.len() > 5  {
+	if args.len() != 3 && args.len() != 7 || (args.len() == 7 && args[3] != "look_for") {
 		return Err(Error::InvalidSyntax(syntax))
 	}
+
+	let coordinates = if args.len() == 7 {
+		let look_for: u16 = args[4].parse().map_err(|_| Error::InvalidSyntax(syntax))?;
+		let mut coordinates = args[5..7]
+			.iter()
+			.map(|node_coords| {
+				let split_ind = node_coords.find('=').ok_or(Error::InvalidSyntax(format!("{}; Expected '=' within argument '{}'", get_syntax_because_rusts_compiler_is_a_pussy(&args), node_coords).into_boxed_str()))?;
+
+				let node_id: u16 = node_coords[..split_ind].parse().map_err(|_| Error::InvalidSyntax(format!("{}; Could not parse '{}' as integer", get_syntax_because_rusts_compiler_is_a_pussy(&args), &node_coords[..split_ind]).into_boxed_str()))?;
+				let mut coordinates_iter = node_coords[split_ind + 1..]
+					.split(',')
+					.map(|component| component.parse::<i16>().map_err(|_| Error::InvalidSyntax(get_syntax_because_rusts_compiler_is_a_pussy(&args))));
+
+				let coordinates = [
+					coordinates_iter.next().ok_or(Error::InvalidSyntax(format!("{}; Expected coordinate pair like '<x>,<y>' at the right side of the '=' in '{}'", get_syntax_because_rusts_compiler_is_a_pussy(&args), node_coords).into_boxed_str()))??,
+					coordinates_iter.next().ok_or(Error::InvalidSyntax(get_syntax_because_rusts_compiler_is_a_pussy(&args)))??,
+				];
+
+				if coordinates_iter.next().is_some() {
+					return Err(Error::InvalidSyntax(format!("{}; Expected coordinate pair like '<x>,<y>' at the right side of the '=' in '{}'", get_syntax_because_rusts_compiler_is_a_pussy(&args), node_coords).into_boxed_str()));
+				}
+
+				Ok((node_id, coordinates))
+			});
+		
+		let coordinates = [ coordinates.next().unwrap()?, coordinates.next().unwrap()? ];
+		if coordinates[0].1[0] == coordinates[1].1[0] || coordinates[0].1[1] == coordinates[1].1[1] {
+			return Err(Error::InvalidSyntax(format!("{}; Coordinate pairs must not be in distinct grid x and y positions", get_syntax_because_rusts_compiler_is_a_pussy(&args)).into_boxed_str()))
+		}
+		if (coordinates[0].1[0] - coordinates[1].1[0]).abs() == (coordinates[0].1[1] - coordinates[1].1[1]).abs() {
+			return Err(Error::InvalidSyntax(format!("{}; Coordinate pairs must not be in distinct grid x and y positions", get_syntax_because_rusts_compiler_is_a_pussy(&args)).into_boxed_str()))
+		}
+		Some((look_for, coordinates))
+	} else { None };
 
 	let mut nodes: Vec<[u16;4]> = Vec::new();
 
@@ -89,5 +123,72 @@ pub fn main(args: Vec<String>) -> Result<Box<str>, Error> {
 	let height = node_count / width;
 	let center = grid[width / 2 + height / 2 * width];
 
-	Ok(format!("The node in the center is {}.", center).into_boxed_str())
+	if let Some((look_for, coordinates)) = coordinates {
+		let mut positions = coordinates
+			.iter()
+			.map(|coord| grid
+				.iter()
+				.position(|&i| i == coord.0)
+				.map(|pos| [ (pos % width) as i16, (pos / width) as i16 ]).ok_or(Error::InvalidInput(format!("Could not find requested node with id {}.", coordinates[0].0).into_boxed_str()))
+			);
+
+		let positions = [
+			positions.next().unwrap()?,
+			positions.next().unwrap()?,
+		];
+
+		let x_coord_diff = coordinates[0].1[0] - coordinates[1].1[0];
+		let transformer: fn(i16, i16, i16, i16) -> [i16; 2] = if x_coord_diff == positions[0][0] - positions[1][0] {
+			|x, y, _, height| {
+				[x, height - y]
+			}
+		} else if x_coord_diff == positions[1][0] - positions[0][0] {
+			|x, y, width, _| {
+				[width as i16 - x, y]
+			}
+		} else if x_coord_diff == positions[0][1] - positions[1][1] {
+			|x, y, _, height| {
+				[height - y, x]
+			}
+		} else if x_coord_diff == positions[1][1] - positions[0][1] {
+			|x, y, width, _| {
+				[y, width as i16 - x]
+			}
+		} else {
+			return Err(Error::InvalidInput("X coordinate difference of points in input does not match the difference of the given coordinate pairs".into()))
+		};
+
+		let transformer = |x: i16, y: i16| {
+			transformer(x, y, width as i16, height as i16)
+		};
+
+		if coordinates[0].1[1] - coordinates[1].1[1] != transformer(positions[0][0], positions[0][1])[1] - transformer(positions[1][0], positions[1][1])[1] {
+			return Err(Error::InvalidInput(format!("Expected y coordinate difference of points with id {} and {} to be {}, but was {}.", coordinates[0].0, coordinates[1].0, coordinates[0].1[1] - coordinates[1].1[1], transformer(positions[0][0], positions[0][1])[1] - transformer(positions[1][0], positions[1][1])[1]).into_boxed_str()))
+		}
+
+		assert_eq!(coordinates[0].1[0] - coordinates[1].1[0], transformer(positions[0][0], positions[0][1])[0] - transformer(positions[1][0], positions[1][1])[0]);
+
+		let x_translation = coordinates[0].1[0] - transformer(positions[0][0], positions[0][1])[0];
+		let y_translation = coordinates[0].1[1] - transformer(positions[0][0], positions[0][1])[1];
+
+		let transformer = |x: i16, y: i16| {
+			let rotated = transformer(x, y);
+			[rotated[0] + x_translation, rotated[1] + y_translation]
+		};
+
+		let requested_node_position = grid
+			.iter()
+			.position(|&i| i == look_for)
+			.ok_or(Error::InvalidInput(format!("Could not find requested node with id {}.", coordinates[0].0).into_boxed_str()))?;
+
+		let result = transformer((requested_node_position % width) as i16, (requested_node_position / width) as i16);
+
+		Ok(format!("The node in the center is {}. The node with id {} is at position {},{}", center, look_for, result[0], result[1]).into_boxed_str())
+	} else {
+		Ok(format!("The node in the center is {}.", center).into_boxed_str())
+	}
+}
+
+fn get_syntax_because_rusts_compiler_is_a_pussy(args: &[String]) -> Box<str> {
+	format!("{} {} <file path> [look_for <node_id> <node_id>=<coordinates> <node_id>=<coordinates>]", args[0], args[1]).into_boxed_str()
 }
